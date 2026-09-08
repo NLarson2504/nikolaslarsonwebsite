@@ -8,20 +8,20 @@
  * Consumed by scripts/seedFirestore.js (Node, firebase-admin) to seed a fresh
  * environment, and by the update script to sync into an existing DB.
  *
- * Images are PUBLIC PATHS served from /public/assets. A brand can span multiple
- * project types — Tarragon spans agents (LIRA, Tallie), the mobile app, and the
- * web platform; Mooslix is Nik's studio, with apps published under it.
+ * Brand logos and project images are Firebase Storage URLs. A brand can span
+ * multiple project types — Tarragon spans agents (LIRA, Tallie), the mobile
+ * app, and the web platform; Mooslix is Nik's studio, with apps published under it.
  */
 
 export const brands = {
   tarragon: {
     name: 'Tarragon Systems',
-    logo: '/assets/icons/tarragonlogo.jpg',
+    logo: 'https://storage.googleapis.com/nikolaslarsondotcom.firebasestorage.app/brands/tarragon/logo.jpg',
     url: 'https://app.tarragonsystems.com',
   },
   mooslix: {
     name: 'Mooslix',
-    logo: '/assets/icons/mooslixlogo.svg',
+    logo: 'https://storage.googleapis.com/nikolaslarsondotcom.firebasestorage.app/brands/mooslix/logo.svg',
     url: 'https://mooslix.com',
   },
   nourished: {
@@ -224,11 +224,9 @@ export const projects = [
       'An iOS app published under the Mooslix studio. TODO(content): add a real description.',
     platform: 'iOS',
     screenshots: [
-      '/assets/images/mobile/campuslm1.png',
-      '/assets/images/mobile/campuslm2.png',
-      '/assets/images/mobile/campuslm3.png',
-      '/assets/images/mobile/campuslm4.png',
-      '/assets/images/mobile/mooslixmobile1.png',
+      '/assets/images/mobile/middapp1.png',
+      '/assets/images/mobile/middapp2.png',
+      '/assets/images/mobile/middapp3.png',
     ],
     features: [],
     technologies: [],
