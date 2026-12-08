@@ -288,8 +288,31 @@ export const projects = [
   },
   {
     type: 'site',
-    brandId: 'mooslix',
+    brandId: 'tarragon',
     order: 1,
+    slug: 'tarragon-marketing',
+    featured: true,
+    professional: true,
+    title: 'Tarragon Systems Website',
+    description:
+      'The public marketing site for Tarragon Systems, designed and built to introduce the platform to restaurant groups and carry the same clean, modern design language as the Tarragon web app.',
+    url: 'https://www.tarragonsystems.com',
+    repositoryUrl: '',
+    // Left empty so scripts/captureScreenshots.js fills it from the live URL.
+    image: '',
+    features: [
+      'Public-facing marketing site for the Tarragon platform',
+      'Visual language consistent with the Tarragon web app',
+      'Responsive layout across desktop and mobile',
+    ],
+    technologies: [],
+    category: 'Marketing Site',
+    status: 'Live',
+  },
+  {
+    type: 'site',
+    brandId: 'mooslix',
+    order: 2,
     slug: 'mooslix-biometrics',
     featured: false,
     professional: false,
@@ -311,7 +334,7 @@ export const projects = [
   {
     type: 'site',
     brandId: 'nourished',
-    order: 2,
+    order: 3,
     slug: 'nourished',
     featured: false,
     professional: false,
