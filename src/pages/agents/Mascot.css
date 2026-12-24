@@ -1,0 +1,20 @@
+/* An illustrated mascot: one frame wide, sliding along its strip. */
+.mascot {
+  background-repeat: no-repeat;
+  animation: mascot-strip infinite;
+}
+
+@keyframes mascot-strip {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot {
+    animation: none;
+  }
+}

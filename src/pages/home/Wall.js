@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import useProjects from '../../hooks/useProjects';
 import useWallCylinder from './useWallCylinder';
 import { KIND_META, fillPack } from './wallLayout';
-import { loadBrandLogos, loadImage, tileImage } from './wallTexture';
+import { loadBrandLogos, loadImage, loadMascotSheets, tileImage } from './wallTexture';
 import {
   useDetailTransition,
   isPlainClick,
@@ -125,8 +125,9 @@ const Wall = () => {
         }))
       ),
       loadBrandLogos(assigned.map((e) => e.project)),
-    ]).then(([withImages, logos]) => {
-      if (alive) setEntries({ items: withImages, brandLogos: logos });
+      loadMascotSheets(assigned.map((e) => e.project)),
+    ]).then(([withImages, logos, mascotSheets]) => {
+      if (alive) setEntries({ items: withImages, brandLogos: logos, mascotSheets });
     });
 
     return () => {

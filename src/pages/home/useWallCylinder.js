@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { COLS, PACK_ROWS, SLOTS } from './wallLayout';
-import { TEXEL_U, createPackCanvas, createPaletteCanvas, createSlotMapCanvas, paintPack } from './wallTexture';
+import { TEXEL_U, createMascotPatches, createPackCanvas, createPaletteCanvas, createSlotMapCanvas, paintPack } from './wallTexture';
 
 /*
  * The wall as a real 3D cylinder.
@@ -151,7 +151,8 @@ export default function useWallCylinder({
     /* ----------------------------------------------------------- texture */
 
     const canvas = createPackCanvas();
-    paintPack(canvas, items, { brandLogos });
+    const mascotSheets = entries.mascotSheets || new Map();
+    paintPack(canvas, items, { brandLogos, mascotSheets });
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.wrapS = THREE.RepeatWrapping;
@@ -174,6 +175,32 @@ export default function useWallCylinder({
     texture.minFilter = THREE.LinearMipmapLinearFilter;
     texture.magFilter = THREE.LinearFilter;
     texture.generateMipmaps = true;
+
+    /*
+     * The animated mascots. Advancing one uploads only its own patch into the
+     * live texture. Repainting the pack instead would push ~48MB per frame.
+     */
+    const mascots = createMascotPatches(items, { mascotSheets }).map((p) => ({
+      frameMs: p.frameMs,
+      frame: 0,
+      // Sources only: never bound to the GPU, so there is nothing to dispose.
+      textures: p.frames.map((c) => new THREE.CanvasTexture(c)),
+      // Texture V runs bottom-up, the canvas top-down.
+      at: new THREE.Vector2(p.x, canvas.height - p.y - p.h),
+    }));
+
+    const stepMascots = (now) => {
+      const due = mascots.filter(
+        (m) => Math.floor(now / m.frameMs) % m.textures.length !== m.frame
+      );
+      due.forEach((m, i) => {
+        m.frame = Math.floor(now / m.frameMs) % m.textures.length;
+        // Rebuild the mipmaps once per step, after the last patch lands.
+        texture.generateMipmaps = i === due.length - 1;
+        renderer.copyTextureToTexture(m.textures[m.frame], texture, null, m.at);
+      });
+      return due.length > 0;
+    };
 
     /* ---------------------------------------------------------- geometry */
 
@@ -747,7 +774,7 @@ export default function useWallCylinder({
     const tick = (now = performance.now()) => {
       if (!running) return;
 
-      let dirty = false;
+      let dirty = !reduceMotion && stepMascots(now);
 
       // A drag moves spin.current directly, so the wall has to redraw even
       // though there is no easing gap left to close.

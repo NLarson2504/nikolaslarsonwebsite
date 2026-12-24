@@ -290,6 +290,17 @@
     drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
 }
 
+/* an illustrated mascot in the pal's place, mitts resting on the edge */
+.agt-mascot {
+  position: absolute;
+  left: 18px;
+  bottom: 100%;
+  margin-bottom: -5px;
+  height: 92px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.45));
+}
+
 /* streaming logs — left-aligned inside the panel */
 .agt-log {
   padding: 16px 18px 18px;

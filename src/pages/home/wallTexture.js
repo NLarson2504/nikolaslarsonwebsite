@@ -1,5 +1,6 @@
 import { COLS, PACK_ROWS, SLOTS } from './wallLayout';
 import { PIXEL_PALS, PALETTE as PAL_COLOURS, PAL_SIZE } from '../agents/pixelPals';
+import { MASCOTS } from '../agents/mascots';
 
 /*
  * Composites one pack of the wall into an offscreen canvas, to be used as the
@@ -65,6 +66,9 @@ const DIVIDER_W = 2.5;
  * transparency.
  */
 export const GROUND_ALPHA = 0.75;
+
+// Default padding between a cell's edge and its artwork (see paintPack).
+const TILE_INSET = 92;
 
 // Rounded-rect path, for the artwork inset inside each tile.
 const roundRect = (ctx, x, y, w, h, r) => {
@@ -210,6 +214,75 @@ const drawPal = (ctx, slug, ax, ay, aw, ah) => {
     }
   }
   return true;
+};
+
+/*
+ * Where an agent's mascot sits in its tile, in whole texture pixels relative to
+ * the pack. Agent tiles have no image, so their artwork box is always the plain
+ * inset one, which is what lets the animator find it again after the paint.
+ */
+const mascotRect = (slot, mascot, inset) => {
+  const side = slot.w * TEXEL_U - inset * 2;
+  const h = Math.round(side * 0.62);
+  const w = Math.round((h * mascot.width) / mascot.height);
+  return {
+    x: Math.round(slot.col * TEXEL_U + (slot.w * TEXEL_U - w) / 2),
+    y: Math.round(slot.row * TEXEL_U + inset + side * 0.41 - h / 2),
+    w,
+    h,
+  };
+};
+
+const drawMascotFrame = (ctx, mascot, sheet, frame, x, y, w, h) => {
+  ctx.drawImage(
+    sheet,
+    frame * mascot.width, 0, mascot.width, mascot.height,
+    x, y, w, h
+  );
+};
+
+/**
+ * The animated mascots in a painted pack: for each, the small patch of the
+ * texture it occupies and one ready-made canvas per frame. The renderer uploads
+ * just that patch, rather than the whole 4096x3072 pack, to advance a frame.
+ */
+export const createMascotPatches = (
+  entries,
+  { inset = TILE_INSET, mascotSheets = new Map() } = {}
+) => {
+  const framesBySlug = new Map();
+  const patches = [];
+
+  for (const { slot, project, image } of entries) {
+    const mascot = MASCOTS[project.slug];
+    const sheet = mascotSheets.get(project.slug);
+    if (image || !mascot || !sheet) continue;
+
+    const rect = mascotRect(slot, mascot, inset);
+    // Every agent slot is the same size, so repeats of a project share frames.
+    if (!framesBySlug.has(project.slug)) {
+      framesBySlug.set(
+        project.slug,
+        Array.from({ length: mascot.frames }, (_, i) => {
+          const c = document.createElement('canvas');
+          c.width = rect.w;
+          c.height = rect.h;
+          const cx = c.getContext('2d');
+          // Opaque, because the patch replaces what's in the texture.
+          cx.fillStyle = PALETTE.agentGround;
+          cx.fillRect(0, 0, rect.w, rect.h);
+          drawMascotFrame(cx, mascot, sheet, i, 0, 0, rect.w, rect.h);
+          return c;
+        })
+      );
+    }
+    patches.push({
+      ...rect,
+      frames: framesBySlug.get(project.slug),
+      frameMs: mascot.frameMs,
+    });
+  }
+  return patches;
 };
 
 /*
@@ -372,7 +445,12 @@ export const paintPack = (
   // TEXEL_U = 512 a radius of 10 is barely 2-3 screen pixels — just enough to
   // take the hard point off each corner without the tiles reading as rounded
   // cards. Both scale with TEXEL_U.
-  { inset = 92, radius = 10, brandLogos = new Map() } = {}
+  {
+    inset = TILE_INSET,
+    radius = 10,
+    brandLogos = new Map(),
+    mascotSheets = new Map(),
+  } = {}
 ) => {
   const ctx = canvas.getContext('2d');
   const U = TEXEL_U;
@@ -481,12 +559,20 @@ export const paintPack = (
       drawCover(ctx, image, ax, ay, aw, ah);
     } else {
       // Agent tiles carry no screenshots — they're case-study work. They get a
-      // tinted ground, the agent's pixel pal (this site's existing mascot for
-      // them, see pixelPals.js) and the name beneath it.
+      // tinted ground, the agent's character (its illustrated mascot if it has
+      // one, otherwise its pixel pal) and the name beneath it.
       ctx.fillStyle = PALETTE.agentGround;
       ctx.fillRect(ax, ay, aw, ah);
 
-      const drewPal = drawPal(ctx, project.slug, ax, ay, aw, ah);
+      const mascot = MASCOTS[project.slug];
+      const sheet = mascotSheets.get(project.slug);
+      let drewPal = true;
+      if (mascot && sheet) {
+        const r = mascotRect(slot, mascot, inset);
+        drawMascotFrame(ctx, mascot, sheet, 0, r.x, r.y, r.w, r.h);
+      } else {
+        drewPal = drawPal(ctx, project.slug, ax, ay, aw, ah);
+      }
 
       ctx.fillStyle = PALETTE.label;
       ctx.textAlign = 'center';
@@ -657,6 +743,24 @@ export const loadBrandLogos = async (projects) => {
     [...wanted.entries()].map(async ([id, src]) => {
       const img = await loadImage(src);
       if (img) out.set(id, greyscale(img));
+    })
+  );
+  return out;
+};
+
+/**
+ * Loads the mascot strips the projects need, keyed by slug. One that fails to
+ * load is left out, and its tile falls back to the pixel pal.
+ */
+export const loadMascotSheets = async (projects) => {
+  const slugs = [...new Set(projects.map((p) => p?.slug))].filter(
+    (slug) => MASCOTS[slug]
+  );
+  const out = new Map();
+  await Promise.all(
+    slugs.map(async (slug) => {
+      const img = await loadImage(MASCOTS[slug].src);
+      if (img) out.set(slug, img);
     })
   );
   return out;

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { PIXEL_PALS, PALETTE, PAL_SIZE } from './pixelPals';
+import { PERCHED_MASCOTS } from './mascots';
+import Mascot from './Mascot';
 
 /**
  * The "agent at work" render on the right of the Agents page: a panel holding
@@ -155,7 +157,11 @@ function AgentPanel({ slug, active, reduceMotion }) {
   return (
     <div className="agt-panel">
       {/* the little guy perches on the top-left edge of the panel */}
-      <PixelPal slug={slug} working={working} />
+      {PERCHED_MASCOTS[slug] ? (
+        <Mascot strip={PERCHED_MASCOTS[slug]} className="agt-mascot" />
+      ) : (
+        <PixelPal slug={slug} working={working} />
+      )}
       <div className="agt-panel__bar">
         <span className="agt-panel__name">{slug || 'agent'}</span>
       </div>

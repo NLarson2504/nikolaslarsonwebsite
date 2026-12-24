@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { PIXEL_PALS, PALETTE, PAL_SIZE } from '../agents/pixelPals';
+import { MASCOTS } from '../agents/mascots';
+import Mascot from '../agents/Mascot';
 
 // The pals, in a fixed order so the index fallback below is stable.
 const SLUGS = ['kidd', 'tallie', 'lira'];
@@ -31,7 +33,7 @@ const palForSlug = (slug = '') => {
  * hover. Same drawing approach as HeroPals and AgentCard: nearest-neighbour
  * fills on a DPR-scaled canvas, with a gentle blink.
  */
-const WallListPal = ({ slug, cell = 9 }) => {
+const PixelPal = ({ slug, cell = 9 }) => {
   const canvasRef = useRef(null);
   const reduce =
     typeof window !== 'undefined' &&
@@ -95,5 +97,13 @@ const WallListPal = ({ slug, cell = 9 }) => {
 
   return <canvas ref={canvasRef} className="wls-pal" />;
 };
+
+/** An agent's character: its mascot if it has one, otherwise a pixel pal. */
+const WallListPal = ({ slug }) =>
+  MASCOTS[slug] ? (
+    <Mascot strip={MASCOTS[slug]} className="wls-mascot" />
+  ) : (
+    <PixelPal slug={slug} />
+  );
 
 export default WallListPal;

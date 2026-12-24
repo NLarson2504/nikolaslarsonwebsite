@@ -387,6 +387,11 @@ body {
   image-rendering: crisp-edges;
 }
 
+/* An illustrated mascot, at the pals' size. */
+.wls-mascot {
+  height: 9rem;
+}
+
 @keyframes wls-preview-in {
   from {
     opacity: 0;
